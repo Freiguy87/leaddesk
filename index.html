@@ -34,6 +34,7 @@ main { max-width: 980px; margin: 0 auto; padding: 16px 16px 60px; }
 .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
 .stat b { display: block; font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .stat span { color: var(--muted); font-size: 13px; }
+.stat.money { border-color: var(--green); background: var(--green-bg); } .stat.money b, .stat.money span { color: var(--green); }
 .stat.alert { border-color: var(--red); background: var(--red-bg); }
 .stat.alert b, .stat.alert span { color: var(--red); }
 .item { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; }
@@ -104,7 +105,7 @@ textarea { min-height: 110px; resize: vertical; }
     const add = (f, at) => { const l = L.newLead(f, at, "L-" + String(++db.seq).padStart(4, "0")); db.leads.push(l); return l; };
     add({ name: "Sample Customer A", contact: "000-000-0001", source: "Web form", type: "Emergency repair", problem: "A/C not cooling, house at 90°F", address: "1 Example St, 85003", system: "A/C", urgency: "now" }, t - 3 * HOUR);
     const b = add({ name: "Sample Customer B", contact: "b@example.com", source: "Email", type: "Replacement or install quote", problem: "15-year-old unit, wants replacement quote", address: "2 Example Ave, 85006", system: "A/C", urgency: "this week", window: "mornings" }, t - 9 * DAY);
-    L.recordSent(b, t - 9 * DAY + HOUR, "reply"); L.setStatus(b, "QUOTE SENT", t - 7 * DAY, { note: "quote amount not recorded in the demo" });
+    L.recordSent(b, t - 9 * DAY + HOUR, "reply"); L.setStatus(b, "QUOTE SENT", t - 7 * DAY, { quote: 6800, note: "fictional demo quote" });
     const c = add({ name: "Sample Customer C", contact: "000-000-0003", source: "Phone", type: "Maintenance booking", problem: "Spring tune-up", address: "3 Example Rd, 85004", system: "Heat pump", urgency: "flexible", window: "any" }, t - 2 * DAY);
     L.recordSent(c, t - 2 * DAY + HOUR, "reply"); L.setStatus(c, "BOOKED", t - DAY, { bookedFor: t + 20 * HOUR });
     const d = add({ name: "Sample Customer D", contact: "000-000-0004", source: "Referral", type: "Emergency repair", problem: "Breaker trips when A/C starts", address: "4 Example Ln, 85008", system: "A/C", urgency: "now", window: "today" }, t - 5 * DAY);
@@ -157,6 +158,7 @@ textarea { min-height: 110px; resize: vertical; }
   // ---- Today: what needs doing now ----
   function today() {
     const t = now(), r = L.dailyReport(db.leads, t, db.settings);
+    const qt = L.quoteTotals(db.leads), cf = L.callFirst(db.leads, t);
     const tasks = db.leads.flatMap((l) => L.dueActions(l, t).map((a) => ({ l, a })));
     const urgent = tasks.filter((x) => x.a.kind === "overdue" || x.a.kind === "complaint"), rest = tasks.filter((x) => !["overdue", "complaint"].includes(x.a.kind));
     const s = db.settings, setup = [[!!s.business, "Business name"], [!!s.owner, "Your name (signs every reply)"], [!!s.phone, "Phone number customers can call"], [(s.zips || []).length > 0, "Service-area ZIP codes"]];
@@ -167,7 +169,14 @@ textarea { min-height: 110px; resize: vertical; }
       <div class="stat ${r.overdue.length ? "alert" : ""}"><b>${r.overdue.length}</b><span>Overdue first replies</span></div>
       <div class="stat"><b>${r.headline.awaitingFirstReply}</b><span>Awaiting first reply</span></div>
       <div class="stat"><b>${r.headline.quotesOpen}</b><span>Quotes open</span></div>
+      ${qt.pricedCount ? `<div class="stat money" id="money-tile"><b>$${qt.openValue.toLocaleString("en-US")}</b><span>Quotes waiting on an answer${qt.unpricedCount ? ` (+${qt.unpricedCount} with no amount typed)` : ""}</span></div>` : ""}
       <div class="stat"><b>${r.headline.bookedToday}</b><span>Booked today</span></div></div>
+      ${cf.length ? `<div class="card" id="call-first"><h2>Call these first: quote check-ins due</h2>${cf.map((c) => {
+        const lead = db.leads.find((x) => x.id === c.id), body = c.template && c.template !== "nudge" ? L.draft(c.template, lead, db.settings) : "";
+        const num = /^[\d\s()+.-]{7,}$/.test(c.contact) ? c.contact.replace(/[^\d+]/g, "") : "";
+        const canText = num && body && !L.unfilled(body).length && L.canSend(lead, t, "followup").ok;
+        return `<div class="alarm-row"><span><b>${esc(c.name)}</b> ${c.amount ? "· $" + esc(c.amount.toLocaleString("en-US")) : "· no amount typed"}<br><span class="m">${esc(c.label)}</span></span><span class="btns">${num ? `<a class="btn" href="tel:${esc(num)}">Call</a>` : ""}${canText ? `<a class="btn" href="sms:${esc(num)}?&body=${encodeURIComponent(body)}">Text (draft)</a>` : ""}<button class="btn" data-lead="${esc(c.id)}">Open</button></span></div>`; }).join("")}
+        <p class="note">Buttons open your phone's own Call or Messages app with the draft filled in. Lead Desk sends nothing: after you send, open the lead and press Mark as sent. Totals add up only the amounts you typed.</p></div>` : ""}
       <div class="card"><h2>Act now</h2>${urgent.length ? urgent.map(({ l, a }) => row(l, a.label)).join("") : `<div class="empty">Nothing overdue.</div>`}</div>
       <div class="card"><h2>Due today</h2>${rest.length ? rest.map(({ l, a }) => row(l, a.label)).join("") : `<div class="empty">No follow-ups due.</div>`}</div>
       ${r.dataGaps.length ? `<div class="card"><h2>Missing details</h2>${r.dataGaps.map((g) => `<div class="item" data-lead="${esc(g.id)}"><div><div class="t">${esc(g.name)}</div><div class="m">Missing: ${esc(g.missing.join(", "))}</div></div></div>`).join("")}</div>` : ""}`;
@@ -201,7 +210,7 @@ textarea { min-height: 110px; resize: vertical; }
       <dt>Address</dt><dd>${esc(l.address || "—")} ${area === false ? '<span class="tag amber">outside service area</span>' : ""}</dd>
       <dt>System</dt><dd>${esc(l.system || "—")}</dd><dt>Urgency</dt><dd>${esc(l.urgency || "—")}</dd><dt>Time window</dt><dd>${esc(l.window || "—")}</dd>
       ${l.quote ? `<dt>Quote</dt><dd>$${esc(l.quote.toLocaleString())}</dd>` : ""}${l.bookedFor ? `<dt>Visit</dt><dd>${esc(L.azFormat(l.bookedFor))}</dd>` : ""}
-      ${l.reason ? `<dt>Reason</dt><dd>${esc(l.reason)}</dd>` : ""}<dt>Follow-ups</dt><dd>${l.unsolicited} of ${L.MAX_UNSOLICITED} used</dd>
+      ${l.status === "QUOTE SENT" ? `<dt>Quote $</dt><dd><span style="display:flex;gap:6px"><input id="qamt" type="number" min="1" step="1" placeholder="${l.quote ? l.quote : "amount"}" style="max-width:140px"><button class="btn" id="qsave">${l.quote ? "Change" : "Save amount"}</button></span><span class="error" id="q-err"></span></dd>` : ""}${l.reason ? `<dt>Reason</dt><dd>${esc(l.reason)}</dd>` : ""}<dt>Follow-ups</dt><dd>${l.unsolicited} of ${L.MAX_UNSOLICITED} used</dd>
       <dt>Consent note</dt><dd>${esc(l.consent || "—")}</dd></dl></div>
       ${l.status !== "DO NOT CONTACT" && draft ? `<div class="card"><h2>Draft reply: approve before sending</h2>
         <textarea id="draft">${esc(draft)}</textarea>
@@ -248,7 +257,7 @@ ${l.status === "COMPLETED" && !l.complaint ? `<button class="btn danger" id="com
       ${sec("1. Overdue: act now", r.overdue.map((o) => it(o.id, `${esc(o.name)} · ${esc(o.type)}`, `waiting ${o.hours} h · ${esc(o.action)}`)), "Nothing overdue.")}
       ${sec("2. Follow-ups due today", r.followUps.map((f) => it(f.id, esc(f.name), esc(f.label))), "None due.")}
       ${sec("3. Booked today", r.bookedToday.map((b) => it(b.id, `${esc(b.time)} · ${esc(b.name)}`, `${esc(b.address)} · ${esc(b.issue)}`)), "No visits today.")}
-      ${sec("4. Quotes open", r.quotesOpen.map((q) => it(q.id, esc(q.name), `${q.amount ? "$" + esc(q.amount.toLocaleString()) : "amount not recorded"} · day ${q.days}`)), "No open quotes.")}
+      ${sec("4. Quotes open" + (L.quoteTotals(db.leads).pricedCount ? " · $" + L.quoteTotals(db.leads).openValue.toLocaleString("en-US") + " typed in" : ""), r.quotesOpen.map((q) => it(q.id, esc(q.name), `${q.amount ? "$" + esc(q.amount.toLocaleString()) : "amount not recorded"} · day ${q.days}`)), "No open quotes.")}
       ${sec("5. Closed yesterday", r.closedYesterday.map((c) => it(c.id, esc(c.name), `${esc(c.outcome)}${c.reason ? " · " + esc(c.reason) : ""}`)), "Nothing closed yesterday.")}
       ${sec("6. Missing details", r.dataGaps.map((g) => it(g.id, esc(g.name), "Missing: " + esc(g.missing.join(", ")))), "No gaps.")}
       <p class="note">No trends or percentages until there are at least four weeks of your own data.</p>`;
@@ -324,6 +333,7 @@ ${l.status === "COMPLETED" && !l.complaint ? `<button class="btn danger" id="com
         const when = $("#when", m).value, q = $("#quote", m).value;
         try { L.setStatus(l, $("#to", m).value, now(), { reason: $("#reason", m).value, bookedFor: when ? new Date(when).getTime() : null, quote: q ? Number(q) : null });
           save(); render(); toast("Status updated"); } catch (err) { $("#move-err", m).textContent = err.message; } };
+      const qs = $("#qsave", m); if (qs) qs.onclick = () => { try { L.setQuote(l, $("#qamt", m).value, now()); save(); render(); toast("Quote amount saved"); } catch (err) { $("#q-err", m).textContent = err.message; } };
       $("#del-lead", m).onclick = () => { if (!confirm(`Delete ${l.name} (${l.id}) and their history? This can't be undone.`)) return;
         db.leads = db.leads.filter((x) => x !== l); save(); go("leads"); toast("Lead deleted"); };
       const c = $("#complaint", m); if (c) c.onclick = () => { L.logComplaint(l, now()); save(); render(); toast("Complaint logged: it's on Today until resolved"); };

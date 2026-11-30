@@ -288,6 +288,31 @@
     return lead;
   }
 
+
+  /* Typed-in quote dollars only. Nothing estimated, no win-rate guesses. */
+  function setQuote(lead, amount, now) {
+    const n = Number(amount);
+    if (lead.status !== "QUOTE SENT" && lead.status !== "WON" && lead.status !== "BOOKED") throw new WorkflowError("Quote amounts can be recorded once a visit is booked or a quote is sent.");
+    if (!(n > 0) || !Number.isFinite(n)) throw new WorkflowError("Quote amount must be positive");
+    lead.quote = n;
+    lead.history.push({ at: now, event: "Quote amount recorded", detail: "$" + n });
+    return lead;
+  }
+  function quoteTotals(leads) {
+    const open = leads.filter((l) => l.status === "QUOTE SENT");
+    const priced = open.filter((l) => l.quote > 0);
+    return { openCount: open.length, pricedCount: priced.length, unpricedCount: open.length - priced.length,
+      openValue: priced.reduce((a, l) => a + l.quote, 0) };
+  }
+  /* Quotes whose check-in is due (day 2/7/14), biggest typed amount first; unpriced ones last. */
+  function callFirst(leads, now) {
+    return leads.filter((l) => l.status === "QUOTE SENT")
+      .map((l) => ({ l, due: dueActions(l, now).find((a) => a.kind === "followup" || a.kind === "close") }))
+      .filter((x) => x.due)
+      .sort((a, b) => (b.l.quote || 0) - (a.l.quote || 0))
+      .map(({ l, due }) => ({ id: l.id, name: l.name, contact: l.contact, amount: l.quote || null, label: due.label, template: due.template || null }));
+  }
+
   /* Emergency enquiries still waiting for a first reply, oldest first. */
   function emergencies(leads) {
     return leads.filter((l) => l.status === "NEW" && l.type === "Emergency repair").sort((a, b) => a.received - b.received);
@@ -322,7 +347,7 @@
     return d;
   }
 
-  root.LeadDesk = { logComplaint, resolveComplaint, nextStep, emergencies, reportText, parseBackup, STATUSES, TYPES, SOURCES, REQUIRED, IMPORTANT, MOVES, TEMPLATES, MAX_UNSOLICITED, HOUR, DAY,
+  root.LeadDesk = { setQuote, quoteTotals, callFirst, logComplaint, resolveComplaint, nextStep, emergencies, reportText, parseBackup, STATUSES, TYPES, SOURCES, REQUIRED, IMPORTANT, MOVES, TEMPLATES, MAX_UNSOLICITED, HOUR, DAY,
     WorkflowError, newLead, setStatus, customerReplied, recordSent, canSend, dueActions, overdue, draft, unfilled,
     dataGaps, dailyReport, inServiceArea, quietHours, azFormat, azDate, missing };
 })(typeof window !== "undefined" ? window : globalThis);
