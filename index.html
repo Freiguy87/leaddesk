@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5ea8">
+<title>Lead Desk</title>
+<style>
+:root {
+  --bg: #f4f6f9; --card: #fff; --line: #e2e7ee; --text: #17202b; --muted: #5d6b7c; --brand: #0f5ea8; --brand-2: #e8f1fb;
+  --red: #c62828; --red-bg: #fdecec; --amber: #9a5b00; --amber-bg: #fff4e0; --green: #1b7a3a; --green-bg: #e7f6ec;
+  --radius: 12px; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0f141b; --card: #171e27; --line: #283240; --text: #e8edf3; --muted: #9aa8b8;
+    --brand: #5aa7ef; --brand-2: #182a3e; --red: #ff8a80; --red-bg: #3a1c1c; --amber: #ffcc66; --amber-bg: #3a2d12;
+    --green: #7fd99a; --green-bg: #15301f; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 var(--font); -webkit-text-size-adjust: 100%; }
+header { background: var(--brand); color: #fff; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px; position: sticky; top: 0; z-index: 5; }
+header .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 980px; margin: 0 auto; }
+header h1 { font-size: 18px; margin: 0; }
+header small { opacity: .85; }
+nav { display: flex; gap: 6px; max-width: 980px; margin: 10px auto 0; overflow-x: auto; }
+nav button { border: 0; background: rgba(255,255,255,.15); color: #fff; padding: 7px 14px; border-radius: 999px; font: 600 14px var(--font); cursor: pointer; white-space: nowrap; }
+nav button.on { background: #fff; color: var(--brand); }
+main { max-width: 980px; margin: 0 auto; padding: 16px 16px 60px; }
+.demo-banner { background: var(--amber-bg); color: var(--amber); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 14px; font-size: 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; }
+.card h2 { font-size: 15px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+.stat b { display: block; font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: 13px; }
+.stat.alert { border-color: var(--red); background: var(--red-bg); }
+.stat.alert b, .stat.alert span { color: var(--red); }
+.item { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.item:first-of-type { border-top: 0; }
+.item .t { font-weight: 600; }
+.item .m { color: var(--muted); font-size: 13px; }
+.empty { color: var(--muted); font-size: 14px; padding: 6px 0; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--brand-2); color: var(--brand); white-space: nowrap; }
+.tag.red { background: var(--red-bg); color: var(--red); } .tag.amber { background: var(--amber-bg); color: var(--amber); } .tag.green { background: var(--green-bg); color: var(--green); } .tag.grey { background: var(--line); color: var(--muted); }
+.btn { border: 1px solid var(--brand); background: var(--card); color: var(--brand); padding: 8px 14px; border-radius: 9px; font: 600 14px var(--font); cursor: pointer; min-height: 40px; }
+.btn.primary { background: var(--brand); color: #fff; }
+.btn.danger { border-color: var(--red); color: var(--red); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+label.req::after { content: ""; }
+input, select, textarea { font: 16px var(--font); color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; width: 100%; }
+textarea { min-height: 110px; resize: vertical; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.grid .full { grid-column: 1 / -1; }
+.kv { display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; font-size: 14px; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; overflow-wrap: anywhere; }
+.error { color: var(--red); font-size: 14px; min-height: 1.2em; }
+.note { color: var(--muted); font-size: 13px; }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.filters button { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 5px 12px; font: 13px var(--font); cursor: pointer; }
+.filters button.on { border-color: var(--brand); background: var(--brand-2); color: var(--brand); font-weight: 600; }
+.hist { font-size: 13px; color: var(--muted); }
+.hist div { padding: 3px 0; border-top: 1px dashed var(--line); }
+.alarm { background: var(--red); color: #fff; border-radius: var(--radius); padding: 6px 14px; margin-bottom: 14px; }
+.alarm-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 6px 0; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: .2s; pointer-events: none; max-width: calc(100vw - 32px); }
+.toast.show { opacity: 1; }
+@media (max-width: 640px) { .grid { grid-template-columns: 1fr; } .kv { grid-template-columns: 1fr; } .kv dt { margin-top: 6px; } }
+@media print { header nav, .btn, .demo-banner .btns { display: none !important; } body { background: #fff; } }
+</style>
+</head>
+<body>
+<header><div class="row"><div><h1 id="biz">Lead Desk</h1><small id="clock"></small></div><button class="btn" id="add" style="background:#fff">+ New lead</button></div>
+<nav id="nav"></nav></header>
+<main id="main"></main>
+<div class="toast" id="toast" role="status"></div>
+<script src="leaddesk-core.js"></script>
+<script>
+(() => {
+  "use strict";
+  const L = window.LeadDesk, { DAY, HOUR } = L;
+  const KEY = "leaddesk.v1";
+  const $ = (s, el = document) => el.querySelector(s);
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const toast = (t) => { const e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove("show"), 2500); };
+
+  // ---- storage (this browser only; export a CSV for safekeeping) ----
+  let db = load();
+  function load() {
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.leads)) return s; } catch (e) { /* unavailable */ }
+    return { settings: { business: "", owner: "", phone: "", roc: "", zips: [] }, leads: [], seq: 0, demo: false, offset: 0 };
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast("Couldn't save in this browser"); } }
+  // Demo time: the clock can be moved forward to show follow-ups coming due. Real use leaves it at 0.
+  const now = () => Date.now() + (db.offset || 0);
+
+  // ---- fictional demo data (clearly labelled; not real people or companies) ----
+  function loadDemo() {
+    const t = Date.now();
+    db = { settings: { business: "Demo Cooling Co. (fictional)", owner: "Sam Demo", phone: "(000) 000-0000", roc: "", zips: ["85001", "85003", "85004", "85006", "85008"] },
+      leads: [], seq: 0, demo: true, offset: 0 };
+    const add = (f, at) => { const l = L.newLead(f, at, "L-" + String(++db.seq).padStart(4, "0")); db.leads.push(l); return l; };
+    add({ name: "Sample Customer A", contact: "000-000-0001", source: "Web form", type: "Emergency repair", problem: "A/C not cooling, house at 90°F", address: "1 Example St, 85003", system: "A/C", urgency: "now" }, t - 3 * HOUR);
+    const b = add({ name: "Sample Customer B", contact: "b@example.com", source: "Email", type: "Replacement or install quote", problem: "15-year-old unit, wants replacement quote", address: "2 Example Ave, 85006", system: "A/C", urgency: "this week", window: "mornings" }, t - 9 * DAY);
+    L.recordSent(b, t - 9 * DAY + HOUR, "reply"); L.setStatus(b, "QUOTE SENT", t - 7 * DAY, { note: "quote amount not recorded in the demo" });
+    const c = add({ name: "Sample Customer C", contact: "000-000-0003", source: "Phone", type: "Maintenance booking", problem: "Spring tune-up", address: "3 Example Rd, 85004", system: "Heat pump", urgency: "flexible", window: "any" }, t - 2 * DAY);
+    L.recordSent(c, t - 2 * DAY + HOUR, "reply"); L.setStatus(c, "BOOKED", t - DAY, { bookedFor: t + 20 * HOUR });
+    const d = add({ name: "Sample Customer D", contact: "000-000-0004", source: "Referral", type: "Emergency repair", problem: "Breaker trips when A/C starts", address: "4 Example Ln, 85008", system: "A/C", urgency: "now", window: "today" }, t - 5 * DAY);
+    L.recordSent(d, t - 5 * DAY + HOUR, "reply"); L.setStatus(d, "BOOKED", t - 5 * DAY + 2 * HOUR, { bookedFor: t - 4 * DAY });
+    L.setStatus(d, "COMPLETED", t - 3 * DAY);
+    add({ name: "Sample Customer E", contact: "000-000-0005", source: "Directory", type: "Maintenance booking", problem: "Asks about a check-up" }, t - 5 * HOUR);
+    const f = add({ name: "Sample Customer F", contact: "f@example.com", source: "Web form", type: "Replacement or install quote", problem: "Wants a mini-split quote", address: "9 Far Rd, 86001", system: "unknown" }, t - DAY);
+    L.recordSent(f, t - DAY + HOUR, "reply");
+    save(); go("today"); toast("Fictional demo data loaded");
+  }
+
+  // ---- shell ----
+  const VIEWS = [["today", "Today"], ["leads", "Leads"], ["report", "Daily report"], ["settings", "Settings"]];
+  let view = "today", current = null, leadFilter = "open";
+  function go(v, id) { view = v; current = id || null; render(); window.scrollTo(0, 0); }
+  $("#add").onclick = () => go("new");
+
+  function render() {
+    $("#biz").textContent = db.settings.business || "Lead Desk";
+    $("#clock").textContent = `Arizona time ${L.azFormat(now())}` + (db.offset ? " (demo clock moved forward)" : "");
+    $("#nav").innerHTML = VIEWS.map(([k, t]) => `<button class="${view === k ? "on" : ""}" data-v="${k}">${t}</button>`).join("");
+    $("#nav").querySelectorAll("button").forEach((b) => (b.onclick = () => go(b.dataset.v)));
+    const banner = db.demo ? `<div class="demo-banner"><span><b>Demo mode.</b> Every name and job here is fictional.</span>
+      <span class="btns"><button class="btn" data-adv="1">Move clock +1 day</button><button class="btn" data-adv="7">+7 days</button><button class="btn" data-adv="0">Reset clock</button></span></div>` : "";
+    const em = L.emergencies(db.leads);
+    const tel = (c) => /^[\d\s()+.-]{7,}$/.test(c) ? `<a class="btn" style="background:#fff;color:var(--red);border-color:#fff" href="tel:${esc(c.replace(/[^\d+]/g, ""))}">Call</a>` : "";
+    const emergency = em.length ? `<div class="alarm">${em.map((l) => `<div class="alarm-row"><span><b>EMERGENCY</b> ${esc(l.name)}: ${esc(l.problem)} · waiting ${Math.max(0, Math.floor((now() - l.received) / HOUR))} h</span>
+      <span class="btns">${tel(l.contact)}<button class="btn" style="background:#fff;color:var(--red);border-color:#fff" data-lead="${esc(l.id)}">Open</button></span></div>`).join("")}</div>` : "";
+    const days = db.lastBackup ? Math.floor((Date.now() - db.lastBackup) / DAY) : null;
+    const backupNote = db.leads.length && !db.demo && (days === null || days >= 7)
+      ? `<div class="demo-banner"><span>${days === null ? "These leads have never been backed up." : `Last backup ${days} days ago.`} They live only in this browser.</span><span class="btns"><button class="btn" id="backup-now">Download backup</button></span></div>` : "";
+    const m = $("#main");
+    m.innerHTML = emergency + banner + backupNote + ({ today, leads, lead, report, settings, "new": newLeadForm }[view] || today)();
+    m.querySelectorAll("[data-adv]").forEach((b) => (b.onclick = () => { db.offset = +b.dataset.adv ? (db.offset || 0) + b.dataset.adv * DAY : 0; save(); render(); }));
+    m.querySelectorAll("[data-lead]").forEach((el) => (el.onclick = () => go("lead", el.dataset.lead)));
+    const bn = $("#backup-now", m); if (bn) bn.onclick = backup;
+    (wire[view] || (() => {}))(m);
+  }
+
+  const statusTag = (s) => {
+    const cls = { "NEW": "red", "WON": "green", "COMPLETED": "green", "LOST": "grey", "NO RESPONSE": "grey", "OUT OF AREA": "grey", "DO NOT CONTACT": "grey", "QUOTE SENT": "amber" }[s] || "";
+    return `<span class="tag ${cls}">${esc(s)}</span>`;
+  };
+  const ago = (t) => { const h = Math.floor((now() - t) / HOUR); return h < 1 ? "just now" : h < 24 ? `${h} h ago` : `${Math.floor(h / 24)} d ago`; };
+  const when = (t) => { if (t == null) return ""; const d = Math.round((t - now()) / DAY); return d <= 0 ? "today" : d === 1 ? "tomorrow" : `in ${d} days (${L.azDate(t)})`; };
+  const nextLine = (l) => { const n = L.nextStep(l, now()); return n ? `Next: ${n.label}${n.due ? " · due now" : n.at ? " · " + when(n.at) : ""}` : "No further steps"; };
+  const row = (l, sub) => `<div class="item" data-lead="${esc(l.id)}"><div><div class="t">${esc(l.name)} <span class="m">${esc(l.id)}</span></div>
+    <div class="m">${esc(l.type)} · ${esc(l.source)} · ${esc(sub || ago(l.received))}</div><div class="m">${esc(nextLine(l))}</div></div><div>${statusTag(l.status)}</div></div>`;
+
+  // ---- Today: what needs doing now ----
+  function today() {
+    const t = now(), r = L.dailyReport(db.leads, t, db.settings);
+    const tasks = db.leads.flatMap((l) => L.dueActions(l, t).map((a) => ({ l, a })));
+    const urgent = tasks.filter((x) => x.a.kind === "overdue" || x.a.kind === "complaint"), rest = tasks.filter((x) => !["overdue", "complaint"].includes(x.a.kind));
+    const s = db.settings, setup = [[!!s.business, "Business name"], [!!s.owner, "Your name (signs every reply)"], [!!s.phone, "Phone number customers can call"], [(s.zips || []).length > 0, "Service-area ZIP codes"]];
+    const checklist = setup.some(([ok]) => !ok) && !db.demo ? `<div class="card"><h2>Set up (2 minutes)</h2>${setup.map(([ok, t]) => `<div>${ok ? "✓" : "○"} ${esc(t)}</div>`).join("")}<div class="btns" style="margin-top:8px"><button class="btn primary" id="to-settings2">Open settings</button></div></div>` : "";
+    if (!db.leads.length) return checklist + `<div class="card"><h2>Welcome</h2><p>No leads yet. Add your first enquiry with <b>+ New lead</b>, set up your business details in Settings, or load the fictional demo to see how it works.</p>
+      <div class="btns"><button class="btn primary" id="demo">Load fictional demo</button><button class="btn" id="to-settings">Settings</button></div></div>`;
+    return checklist + `<div class="stats">
+      <div class="stat ${r.overdue.length ? "alert" : ""}"><b>${r.overdue.length}</b><span>Overdue first replies</span></div>
+      <div class="stat"><b>${r.headline.awaitingFirstReply}</b><span>Awaiting first reply</span></div>
+      <div class="stat"><b>${r.headline.quotesOpen}</b><span>Quotes open</span></div>
+      <div class="stat"><b>${r.headline.bookedToday}</b><span>Booked today</span></div></div>
+      <div class="card"><h2>Act now</h2>${urgent.length ? urgent.map(({ l, a }) => row(l, a.label)).join("") : `<div class="empty">Nothing overdue.</div>`}</div>
+      <div class="card"><h2>Due today</h2>${rest.length ? rest.map(({ l, a }) => row(l, a.label)).join("") : `<div class="empty">No follow-ups due.</div>`}</div>
+      ${r.dataGaps.length ? `<div class="card"><h2>Missing details</h2>${r.dataGaps.map((g) => `<div class="item" data-lead="${esc(g.id)}"><div><div class="t">${esc(g.name)}</div><div class="m">Missing: ${esc(g.missing.join(", "))}</div></div></div>`).join("")}</div>` : ""}`;
+  }
+
+  // ---- Leads list ----
+  function leads() {
+    const groups = { open: (l) => !["LOST", "NO RESPONSE", "OUT OF AREA", "DO NOT CONTACT", "COMPLETED"].includes(l.status), all: () => true };
+    L.STATUSES.forEach((s) => (groups[s] = (l) => l.status === s));
+    const list = db.leads.filter(groups[leadFilter] || groups.open).sort((a, b) => b.received - a.received);
+    return `<div class="filters">${["open", "all", ...L.STATUSES].map((f) => `<button data-f="${esc(f)}" class="${f === leadFilter ? "on" : ""}">${esc(f === "open" ? "Open" : f === "all" ? "All" : f)}</button>`).join("")}</div>
+      <div class="card">${list.length ? list.map((l) => row(l)).join("") : `<div class="empty">No leads here.</div>`}</div>
+      <div class="btns"><button class="btn" id="csv">Export CSV</button></div>`;
+  }
+
+  // ---- One lead ----
+  function lead() {
+    const l = db.leads.find((x) => x.id === current); if (!l) return `<div class="card">Lead not found.</div>`;
+    const t = now(), due = L.dueActions(l, t), area = L.inServiceArea(l, db.settings);
+    const moves = l.status === "DO NOT CONTACT" ? [] : [...L.MOVES[l.status], "DO NOT CONTACT"];
+    const tplKey = (due.find((a) => a.template) || {}).template || (l.status === "NEW" ? null : "C");
+    const kind = (due.find((a) => a.template) || {}).kind;
+    const sendKind = kind === "followup" ? "followup" : kind === "review" ? "review" : "reply";
+    const draft = tplKey ? L.draft(tplKey, l, db.settings) : "";
+    const can = L.canSend(l, t, sendKind);
+    return `<button class="btn" id="back">← Back</button>
+      <div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h2 style="margin:0">${esc(l.name)} · ${esc(l.id)}</h2>${statusTag(l.status)}</div>
+      <p class="note"><b>${esc(nextLine(l))}</b></p>
+      <dl class="kv"><dt>Received</dt><dd>${esc(L.azFormat(l.received))} (${esc(ago(l.received))})</dd><dt>Contact</dt><dd>${esc(l.contact)}</dd>
+      <dt>Source</dt><dd>${esc(l.source)}</dd><dt>Enquiry</dt><dd>${esc(l.type)}: ${esc(l.problem)}</dd>
+      <dt>Address</dt><dd>${esc(l.address || "—")} ${area === false ? '<span class="tag amber">outside service area</span>' : ""}</dd>
+      <dt>System</dt><dd>${esc(l.system || "—")}</dd><dt>Urgency</dt><dd>${esc(l.urgency || "—")}</dd><dt>Time window</dt><dd>${esc(l.window || "—")}</dd>
+      ${l.quote ? `<dt>Quote</dt><dd>$${esc(l.quote.toLocaleString())}</dd>` : ""}${l.bookedFor ? `<dt>Visit</dt><dd>${esc(L.azFormat(l.bookedFor))}</dd>` : ""}
+      ${l.reason ? `<dt>Reason</dt><dd>${esc(l.reason)}</dd>` : ""}<dt>Follow-ups</dt><dd>${l.unsolicited} of ${L.MAX_UNSOLICITED} used</dd>
+      <dt>Consent note</dt><dd>${esc(l.consent || "—")}</dd></dl></div>
+      ${l.status !== "DO NOT CONTACT" && draft ? `<div class="card"><h2>Draft reply: approve before sending</h2>
+        <textarea id="draft">${esc(draft)}</textarea>
+        <p class="note">Fill in anything in [square brackets]. Lead Desk doesn't send messages: copy this into your phone or email, send it, then press <b>Mark as sent</b>.</p>
+        <p class="error" id="send-err">${can.ok ? "" : esc(can.why)}</p>
+        <div class="btns"><button class="btn" id="copy">Copy</button><button class="btn primary" id="sent" ${can.ok ? "" : "disabled"}>Mark as sent</button></div></div>` : ""}
+      <div class="card"><h2>Customer replied?</h2><div class="grid"><label class="full">What they said (type STOP if they asked not to be contacted)<input id="inbound"></label></div>
+        <div class="btns" style="margin-top:8px"><button class="btn" id="inbound-btn" ${l.status === "DO NOT CONTACT" ? "disabled" : ""}>Log reply</button></div></div>
+      ${moves.length ? `<div class="card"><h2>Change status</h2><div class="grid">
+        <label>New status<select id="to">${moves.map((s) => `<option>${esc(s)}</option>`).join("")}</select></label>
+        <label>Reason (needed for LOST, NO RESPONSE, OUT OF AREA)<input id="reason"></label>
+        <label>Visit date and time (for BOOKED)<input id="when" type="datetime-local"></label>
+        <label>Quote amount in $ (optional)<input id="quote" type="number" min="1" step="1"></label></div>
+        <p class="error" id="move-err"></p><div class="btns"><button class="btn primary" id="move">Update status</button>
+${l.status === "COMPLETED" && !l.complaint ? `<button class="btn danger" id="complaint">Log a complaint</button>` : ""}
+        ${l.complaint && !l.complaintResolved ? `<button class="btn" id="resolve">Mark complaint resolved</button>` : ""}</div></div>` : ""}
+      <div class="card"><h2>Customer's data</h2><p class="note">If the customer asks you to delete their details, delete this lead. It can't be undone.</p><button class="btn danger" id="del-lead">Delete this lead</button></div>
+      <div class="card"><h2>History</h2><div class="hist">${l.history.slice().reverse().map((h) => `<div>${esc(L.azFormat(h.at))} · ${esc(h.event)}${h.detail ? " · " + esc(h.detail) : ""}</div>`).join("")}</div></div>`;
+  }
+
+  // ---- New lead ----
+  function newLeadForm() {
+    const opt = (a) => a.map((x) => `<option>${esc(x)}</option>`).join("");
+    return `<div class="card"><h2>New enquiry</h2><form id="nf" class="grid" autocomplete="off">
+      <label>Name *<input name="name"></label><label>Phone or email *<input name="contact"></label>
+      <label>Source *<select name="source">${opt(L.SOURCES)}</select></label><label>Enquiry type *<select name="type">${opt(L.TYPES)}</select></label>
+      <label class="full">Problem summary *<input name="problem" placeholder="1–2 lines in the customer's words"></label>
+      <label>Address or ZIP<input name="address"></label><label>System type<select name="system"><option value=""></option>${opt(["A/C", "Heat pump", "Furnace", "Mini-split", "Unknown"])}</select></label>
+      <label>Urgency<select name="urgency"><option value=""></option>${opt(["now", "this week", "flexible"])}</select></label><label>Preferred time<input name="window"></label>
+      <label>Property<select name="property"><option value=""></option>${opt(["Home", "Business"])}</select></label><label>Consent note<input name="consent" placeholder="e.g. customer asked us to text"></label>
+      <p class="error full" id="nf-err"></p><div class="btns full"><button class="btn primary" type="submit">Save lead</button></div></form>
+      <p class="note">Fields marked * are required. Record only what the customer told you; leave the rest blank.</p></div>`;
+  }
+
+  // ---- Daily report ----
+  function report() {
+    const r = L.dailyReport(db.leads, now(), db.settings), h = r.headline;
+    const sec = (title, rows, empty) => `<div class="card"><h2>${title}</h2>${rows.length ? rows.join("") : `<div class="empty">${empty}</div>`}</div>`;
+    const it = (id, a, b) => `<div class="item" data-lead="${esc(id)}"><div><div class="t">${a}</div><div class="m">${b}</div></div></div>`;
+    return `<div class="card"><h2>Daily report · ${esc(r.business || "Lead Desk")} · ${esc(r.date)}</h2>
+      <p>New yesterday <b>${h.newYesterday}</b> · Awaiting first reply <b>${h.awaitingFirstReply}</b> · Quotes open <b>${h.quotesOpen}</b> · Booked today <b>${h.bookedToday}</b> · Closed yesterday <b>${h.wonYesterday}</b> won, <b>${h.lostYesterday}</b> lost</p>
+      <div class="btns"><button class="btn" onclick="window.print()">Print</button><button class="btn" id="copy-report">Copy as text</button></div></div>
+      ${r.complaints.length ? sec("Complaints: call today", r.complaints.map((c) => it(c.id, esc(c.name), esc(c.contact))), "") : ""}
+      ${sec("1. Overdue: act now", r.overdue.map((o) => it(o.id, `${esc(o.name)} · ${esc(o.type)}`, `waiting ${o.hours} h · ${esc(o.action)}`)), "Nothing overdue.")}
+      ${sec("2. Follow-ups due today", r.followUps.map((f) => it(f.id, esc(f.name), esc(f.label))), "None due.")}
+      ${sec("3. Booked today", r.bookedToday.map((b) => it(b.id, `${esc(b.time)} · ${esc(b.name)}`, `${esc(b.address)} · ${esc(b.issue)}`)), "No visits today.")}
+      ${sec("4. Quotes open", r.quotesOpen.map((q) => it(q.id, esc(q.name), `${q.amount ? "$" + esc(q.amount.toLocaleString()) : "amount not recorded"} · day ${q.days}`)), "No open quotes.")}
+      ${sec("5. Closed yesterday", r.closedYesterday.map((c) => it(c.id, esc(c.name), `${esc(c.outcome)}${c.reason ? " · " + esc(c.reason) : ""}`)), "Nothing closed yesterday.")}
+      ${sec("6. Missing details", r.dataGaps.map((g) => it(g.id, esc(g.name), "Missing: " + esc(g.missing.join(", ")))), "No gaps.")}
+      <p class="note">No trends or percentages until there are at least four weeks of your own data.</p>`;
+  }
+
+  // ---- Settings ----
+  function settings() {
+    const s = db.settings;
+    return `<div class="card"><h2>Your business</h2><form id="sf" class="grid">
+      <label>Business name<input name="business" value="${esc(s.business)}"></label><label>Your name (signs replies)<input name="owner" value="${esc(s.owner)}"></label>
+      <label>Phone<input name="phone" value="${esc(s.phone)}"></label><label>ROC licence # (added to replies only if you enter it)<input name="roc" value="${esc(s.roc)}"></label>
+      <label class="full">Service-area ZIP codes, comma-separated<input name="zips" value="${esc((s.zips || []).join(", "))}"></label>
+      <div class="btns full"><button class="btn primary" type="submit">Save</button></div></form></div>
+      <div class="card"><h2>Data</h2><p class="note">Leads are stored in this browser only, on this device, unencrypted. Anyone who can use this browser can see them. Download a backup at least weekly, keep it somewhere private, and don't use a shared computer.</p>
+      <div class="btns"><button class="btn primary" id="backup">Download backup</button><label class="btn" style="display:inline-flex;flex-direction:row;align-items:center">Restore backup<input id="restore" type="file" accept="application/json,.json" hidden></label>
+      <button class="btn" id="csv2">Export CSV</button><button class="btn" id="demo2">Load fictional demo</button><button class="btn danger" id="wipe">Delete all leads</button></div>
+      <p class="note">${db.lastBackup ? "Last backup: " + esc(L.azFormat(db.lastBackup)) : "No backup yet."}</p></div>`;
+  }
+
+  // ---- behaviour per view ----
+  function csv() {
+    const cols = ["id", "received", "status", "name", "contact", "source", "type", "problem", "address", "system", "urgency", "window", "quote", "reason", "unsolicited"];
+    const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const rows = [cols.join(","), ...db.leads.map((l) => cols.map((c) => cell(c === "received" ? L.azFormat(l[c]) : l[c])).join(","))];
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" }));
+    a.download = "lead-desk.csv"; a.click(); URL.revokeObjectURL(a.href);
+  }
+  function backup() {
+    const d = { app: "Lead Desk", version: 1, savedAt: Date.now(), settings: db.settings, leads: db.leads, seq: db.seq, demo: db.demo };
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: "application/json" }));
+    a.download = `lead-desk-backup-${L.azDate(Date.now())}.json`; a.click(); URL.revokeObjectURL(a.href);
+    db.lastBackup = d.savedAt; save(); toast("Backup downloaded"); if (view !== "settings") render();
+  }
+  const wire = {
+    today(m) { const d = $("#demo", m); if (d) d.onclick = loadDemo; const st = $("#to-settings", m); if (st) st.onclick = () => go("settings"); const st2 = $("#to-settings2", m); if (st2) st2.onclick = () => go("settings"); },
+    leads(m) { m.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { leadFilter = b.dataset.f; render(); })); $("#csv", m).onclick = csv; },
+    settings(m) {
+      $("#sf", m).onsubmit = (e) => { e.preventDefault(); const f = e.target;
+        db.settings = { business: f.business.value.trim(), owner: f.owner.value.trim(), phone: f.phone.value.trim(), roc: f.roc.value.trim(),
+          zips: f.zips.value.split(/[\s,]+/).filter((z) => /^\d{5}$/.test(z)) }; save(); render(); toast("Saved"); };
+      $("#csv2", m).onclick = csv; $("#demo2", m).onclick = loadDemo; $("#backup", m).onclick = backup;
+      $("#restore", m).onchange = async (e) => { const f = e.target.files[0]; if (!f) return;
+        try { const d = L.parseBackup(await f.text());
+          if (!confirm(`Replace the ${db.leads.length} lead(s) in this browser with the ${d.leads.length} in the backup?`)) return;
+          db = { settings: d.settings, leads: d.leads, seq: d.seq || d.leads.length, demo: !!d.demo, offset: 0, lastBackup: d.savedAt || null };
+          save(); go("today"); toast("Backup restored");
+        } catch (err) { toast(err.message); } };
+      $("#wipe", m).onclick = () => { if (confirm("Delete every lead in this browser? This can't be undone.")) { db.leads = []; db.seq = 0; db.demo = false; db.offset = 0; save(); go("today"); } };
+    },
+    report(m) {
+      $("#copy-report", m).onclick = () => { navigator.clipboard?.writeText(L.reportText(L.dailyReport(db.leads, now(), db.settings))).then(() => toast("Copied")); };
+    },
+    new(m) {
+      $("#nf", m).onsubmit = (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+        try { const l = L.newLead(f, now(), "L-" + String(db.seq + 1).padStart(4, "0")); db.seq += 1; db.leads.push(l);
+          if (L.inServiceArea(l, db.settings) === false) toast("Saved. Note: this ZIP is outside your service area.");
+          else toast("Lead saved"); save(); go("lead", l.id);
+        } catch (err) { $("#nf-err", m).textContent = err.message; } };
+    },
+    lead(m) {
+      const l = db.leads.find((x) => x.id === current); if (!l) return;
+      $("#back", m).onclick = () => go("leads");
+      const t = now(), due = L.dueActions(l, t), kind = (due.find((a) => a.template) || {}).kind;
+      const sendKind = kind === "followup" ? "followup" : kind === "review" ? "review" : "reply";
+      const copy = $("#copy", m); if (copy) copy.onclick = () => navigator.clipboard?.writeText($("#draft", m).value).then(() => toast("Copied"));
+      const sent = $("#sent", m); if (sent) sent.onclick = () => {
+        const left = L.unfilled($("#draft", m).value);
+        if (left.length) { $("#send-err", m).textContent = `Fill in ${left.join(", ")} before sending.`; return; }
+        try { L.recordSent(l, now(), sendKind); save(); render(); toast("Recorded as sent"); } catch (err) { $("#send-err", m).textContent = err.message; } };
+      $("#inbound-btn", m).onclick = () => { const v = $("#inbound", m).value.trim(); if (!v) return;
+        L.customerReplied(l, now(), v); save(); render(); toast(l.status === "DO NOT CONTACT" ? "Marked DO NOT CONTACT" : "Reply logged"); };
+      const mv = $("#move", m); if (mv) mv.onclick = () => {
+        const when = $("#when", m).value, q = $("#quote", m).value;
+        try { L.setStatus(l, $("#to", m).value, now(), { reason: $("#reason", m).value, bookedFor: when ? new Date(when).getTime() : null, quote: q ? Number(q) : null });
+          save(); render(); toast("Status updated"); } catch (err) { $("#move-err", m).textContent = err.message; } };
+      $("#del-lead", m).onclick = () => { if (!confirm(`Delete ${l.name} (${l.id}) and their history? This can't be undone.`)) return;
+        db.leads = db.leads.filter((x) => x !== l); save(); go("leads"); toast("Lead deleted"); };
+      const c = $("#complaint", m); if (c) c.onclick = () => { L.logComplaint(l, now()); save(); render(); toast("Complaint logged: it's on Today until resolved"); };
+      const rv = $("#resolve", m); if (rv) rv.onclick = () => { L.resolveComplaint(l, now()); save(); render(); toast("Complaint marked resolved"); };
+    },
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>
