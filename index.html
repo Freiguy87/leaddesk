@@ -68,6 +68,16 @@ textarea { min-height: 110px; resize: vertical; }
 .alarm-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 6px 0; }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: .2s; pointer-events: none; max-width: calc(100vw - 32px); }
 .toast.show { opacity: 1; }
+.hero { background: linear-gradient(135deg, var(--brand), #1b86d6); color: #fff; border-radius: var(--radius); padding: 18px 18px 16px; margin-bottom: 14px; }
+.hero h2 { margin: 0 0 4px; font-size: 22px; text-transform: none; letter-spacing: 0; color: #fff; }
+.hero p { margin: 0; opacity: .92; }
+.progress { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 6px 0 12px; }
+.progress i { display: block; height: 100%; background: var(--green); transition: width .3s; }
+.step { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); }
+.step:first-of-type { border-top: 0; }
+.step .n { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--brand-2); color: var(--brand); font-weight: 700; display: grid; place-items: center; }
+.step.done .n { background: var(--green); color: #fff; }
+.step.done .t { text-decoration: line-through; color: var(--muted); }
 @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } .kv { grid-template-columns: 1fr; } .kv dt { margin-top: 6px; } }
 @media print { header nav, .btn, .demo-banner .btns { display: none !important; } body { background: #fff; } }
 </style>
@@ -99,8 +109,8 @@ textarea { min-height: 110px; resize: vertical; }
 
   // ---- fictional demo data (clearly labelled; not real people or companies) ----
   function loadDemo() {
-    const t = Date.now();
-    db = { settings: { business: "Demo Cooling Co. (fictional)", owner: "Sam Demo", phone: "(000) 000-0000", roc: "", zips: ["85001", "85003", "85004", "85006", "85008"] },
+    const t = Date.now(), prev = db.demo ? db.prevSettings : db.settings;
+    db = { prevSettings: prev, settings: { business: "Demo Cooling Co. (fictional)", owner: "Sam Demo", phone: "(000) 000-0000", roc: "", zips: ["85001", "85003", "85004", "85006", "85008"] },
       leads: [], seq: 0, demo: true, offset: 0 };
     const add = (f, at) => { const l = L.newLead(f, at, "L-" + String(++db.seq).padStart(4, "0")); db.leads.push(l); return l; };
     add({ name: "Sample Customer A", contact: "000-000-0001", source: "Web form", type: "Emergency repair", problem: "A/C not cooling, house at 90°F", address: "1 Example St, 85003", system: "A/C", urgency: "now" }, t - 3 * HOUR);
@@ -117,6 +127,11 @@ textarea { min-height: 110px; resize: vertical; }
     save(); go("today"); toast("Fictional demo data loaded");
   }
 
+  function clearDemo() {
+    db = { settings: db.prevSettings || { business: "", owner: "", phone: "", roc: "", zips: [] }, leads: [], seq: 0, demo: false, offset: 0, lastBackup: db.lastBackup };
+    save(); go("today"); toast("Example data cleared");
+  }
+
   // ---- shell ----
   const VIEWS = [["today", "Today"], ["leads", "Leads"], ["report", "Daily report"], ["settings", "Settings"]];
   let view = "today", current = null, leadFilter = "open";
@@ -128,8 +143,8 @@ textarea { min-height: 110px; resize: vertical; }
     $("#clock").textContent = `Arizona time ${L.azFormat(now())}` + (db.offset ? " (demo clock moved forward)" : "");
     $("#nav").innerHTML = VIEWS.map(([k, t]) => `<button class="${view === k ? "on" : ""}" data-v="${k}">${t}</button>`).join("");
     $("#nav").querySelectorAll("button").forEach((b) => (b.onclick = () => go(b.dataset.v)));
-    const banner = db.demo ? `<div class="demo-banner"><span><b>Demo mode.</b> Every name and job here is fictional.</span>
-      <span class="btns"><button class="btn" data-adv="1">Move clock +1 day</button><button class="btn" data-adv="7">+7 days</button><button class="btn" data-adv="0">Reset clock</button></span></div>` : "";
+    const banner = db.demo ? `<div class="demo-banner"><span><b>Example data.</b> Every name and job here is fictional.</span>
+      <span class="btns"><button class="btn danger" id="clear-demo">Clear example data</button><button class="btn" data-adv="1">Move clock +1 day</button><button class="btn" data-adv="7">+7 days</button><button class="btn" data-adv="0">Reset clock</button></span></div>` : "";
     const em = L.emergencies(db.leads);
     const tel = (c) => /^[\d\s()+.-]{7,}$/.test(c) ? `<a class="btn" style="background:#fff;color:var(--red);border-color:#fff" href="tel:${esc(c.replace(/[^\d+]/g, ""))}">Call</a>` : "";
     const emergency = em.length ? `<div class="alarm">${em.map((l) => `<div class="alarm-row"><span><b>EMERGENCY</b> ${esc(l.name)}: ${esc(l.problem)} · waiting ${Math.max(0, Math.floor((now() - l.received) / HOUR))} h</span>
@@ -142,6 +157,7 @@ textarea { min-height: 110px; resize: vertical; }
     m.querySelectorAll("[data-adv]").forEach((b) => (b.onclick = () => { db.offset = +b.dataset.adv ? (db.offset || 0) + b.dataset.adv * DAY : 0; save(); render(); }));
     m.querySelectorAll("[data-lead]").forEach((el) => (el.onclick = () => go("lead", el.dataset.lead)));
     const bn = $("#backup-now", m); if (bn) bn.onclick = backup;
+    const cd = $("#clear-demo", m); if (cd) cd.onclick = clearDemo;
     (wire[view] || (() => {}))(m);
   }
 
@@ -162,9 +178,18 @@ textarea { min-height: 110px; resize: vertical; }
     const tasks = db.leads.flatMap((l) => L.dueActions(l, t).map((a) => ({ l, a })));
     const urgent = tasks.filter((x) => x.a.kind === "overdue" || x.a.kind === "complaint"), rest = tasks.filter((x) => !["overdue", "complaint"].includes(x.a.kind));
     const s = db.settings, setup = [[!!s.business, "Business name"], [!!s.owner, "Your name (signs every reply)"], [!!s.phone, "Phone number customers can call"], [(s.zips || []).length > 0, "Service-area ZIP codes"]];
-    const checklist = setup.some(([ok]) => !ok) && !db.demo ? `<div class="card"><h2>Set up (2 minutes)</h2>${setup.map(([ok, t]) => `<div>${ok ? "✓" : "○"} ${esc(t)}</div>`).join("")}<div class="btns" style="margin-top:8px"><button class="btn primary" id="to-settings2">Open settings</button></div></div>` : "";
-    if (!db.leads.length) return checklist + `<div class="card"><h2>Welcome</h2><p>No leads yet. Add your first enquiry with <b>+ New lead</b>, set up your business details in Settings, or load the fictional demo to see how it works.</p>
-      <div class="btns"><button class="btn primary" id="demo">Load fictional demo</button><button class="btn" id="to-settings">Settings</button></div></div>`;
+    const checklist = setup.some(([ok]) => !ok) && !db.demo && db.leads.length ? `<div class="card"><h2>Set up (2 minutes)</h2>${setup.map(([ok, t]) => `<div>${ok ? "✓" : "○"} ${esc(t)}</div>`).join("")}<div class="btns" style="margin-top:8px"><button class="btn primary" id="to-settings2">Open settings</button></div></div>` : "";
+    if (!db.leads.length) {
+      const steps = [[!!s.business, "Your business name"], [!!s.phone, "A phone number customers can call"], [false, "Add your first lead, or look around with example data"]];
+      const done = steps.filter(([ok]) => ok).length;
+      return `<div class="hero"><h2>Know who to call back, every day.</h2><p>Lead Desk keeps your enquiries, quotes and follow-ups in one place and drafts the replies. It sends nothing itself.</p></div>
+      <div class="card" id="firstrun"><h2>Get started: ${done} of 3 steps</h2><div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${done}"><i style="width:${Math.round(done / 3 * 100)}%"></i></div>
+      ${steps.map(([ok, t], i) => `<div class="step ${ok ? "done" : ""}"><span class="n">${ok ? "✓" : i + 1}</span><span class="t">${esc(t)}</span></div>`).join("")}
+      <form id="fr-form" class="grid" style="margin-top:10px"><label>Business name<input name="business" value="${esc(s.business)}" autocomplete="off"></label><label>Phone<input name="phone" value="${esc(s.phone)}" autocomplete="off"></label>
+      <div class="btns full"><button class="btn primary" type="submit">Save details</button></div></form>
+      <div class="btns" style="margin-top:12px"><button class="btn primary" id="fr-add">+ Add first lead</button><button class="btn" id="demo">Load example data (fictional, one click to clear)</button></div>
+      <p class="note">Everything stays in this browser. More options, such as your name on replies and ZIP codes, are in Settings.</p></div>`;
+    }
     return checklist + `<div class="stats">
       <div class="stat ${r.overdue.length ? "alert" : ""}"><b>${r.overdue.length}</b><span>Overdue first replies</span></div>
       <div class="stat"><b>${r.headline.awaitingFirstReply}</b><span>Awaiting first reply</span></div>
@@ -210,7 +235,7 @@ textarea { min-height: 110px; resize: vertical; }
       <dt>Address</dt><dd>${esc(l.address || "—")} ${area === false ? '<span class="tag amber">outside service area</span>' : ""}</dd>
       <dt>System</dt><dd>${esc(l.system || "—")}</dd><dt>Urgency</dt><dd>${esc(l.urgency || "—")}</dd><dt>Time window</dt><dd>${esc(l.window || "—")}</dd>
       ${l.quote ? `<dt>Quote</dt><dd>$${esc(l.quote.toLocaleString())}</dd>` : ""}${l.bookedFor ? `<dt>Visit</dt><dd>${esc(L.azFormat(l.bookedFor))}</dd>` : ""}
-      ${l.status === "QUOTE SENT" ? `<dt>Quote $</dt><dd><span style="display:flex;gap:6px"><input id="qamt" type="number" min="1" step="1" placeholder="${l.quote ? l.quote : "amount"}" style="max-width:140px"><button class="btn" id="qsave">${l.quote ? "Change" : "Save amount"}</button></span><span class="error" id="q-err"></span></dd>` : ""}${l.reason ? `<dt>Reason</dt><dd>${esc(l.reason)}</dd>` : ""}<dt>Follow-ups</dt><dd>${l.unsolicited} of ${L.MAX_UNSOLICITED} used</dd>
+      ${l.status === "QUOTE SENT" ? `<dt>${l.quote ? "Change quote" : "Quote $"}</dt><dd><span style="display:flex;gap:6px"><input id="qamt" type="number" min="1" step="1" placeholder="${l.quote ? l.quote : "amount"}" style="max-width:140px"><button class="btn" id="qsave">${l.quote ? "Change" : "Save amount"}</button></span><span class="error" id="q-err"></span></dd>` : ""}${l.reason ? `<dt>Reason</dt><dd>${esc(l.reason)}</dd>` : ""}<dt>Follow-ups</dt><dd>${l.unsolicited} of ${L.MAX_UNSOLICITED} used</dd>
       <dt>Consent note</dt><dd>${esc(l.consent || "—")}</dd></dl></div>
       ${l.status !== "DO NOT CONTACT" && draft ? `<div class="card"><h2>Draft reply: approve before sending</h2>
         <textarea id="draft">${esc(draft)}</textarea>
@@ -292,7 +317,10 @@ ${l.status === "COMPLETED" && !l.complaint ? `<button class="btn danger" id="com
     db.lastBackup = d.savedAt; save(); toast("Backup downloaded"); if (view !== "settings") render();
   }
   const wire = {
-    today(m) { const d = $("#demo", m); if (d) d.onclick = loadDemo; const st = $("#to-settings", m); if (st) st.onclick = () => go("settings"); const st2 = $("#to-settings2", m); if (st2) st2.onclick = () => go("settings"); },
+    today(m) { const fr = $("#fr-form", m); if (fr) fr.onsubmit = (e) => { e.preventDefault(); const f = e.target;
+        db.settings.business = f.business.value.trim(); db.settings.phone = f.phone.value.trim(); save(); render(); toast("Saved"); };
+      const fa = $("#fr-add", m); if (fa) fa.onclick = () => go("new");
+      const d = $("#demo", m); if (d) d.onclick = loadDemo; const st = $("#to-settings", m); if (st) st.onclick = () => go("settings"); const st2 = $("#to-settings2", m); if (st2) st2.onclick = () => go("settings"); },
     leads(m) { m.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { leadFilter = b.dataset.f; render(); })); $("#csv", m).onclick = csv; },
     settings(m) {
       $("#sf", m).onsubmit = (e) => { e.preventDefault(); const f = e.target;
